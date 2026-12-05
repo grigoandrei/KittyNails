@@ -90,6 +90,10 @@ class Appointment(Base):
     stripe_payment_intent_id: Mapped[str | None] = mapped_column(
         String(255), nullable=True
     )
+    # When the "time for your next set" email went out. Null means not sent yet.
+    rebooking_sent_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=lambda: datetime.now(UTC)
     )

@@ -23,6 +23,7 @@ from src.routers.monthly_sets import router as monthly_set_router
 from src.routers.nail_analysis import router as nail_analysis_router
 from src.routers.nail_types import router as nail_types_router
 from src.routers.slots import router as slots_router
+from src.routers.unsubscribe import router as unsubscribe_router
 
 origins = [
     "https://kittynailsberlin.de",
@@ -76,6 +77,7 @@ app.include_router(blocked_time_router)
 app.include_router(admin_appointments_router)
 app.include_router(admin_stats_router)
 app.include_router(slots_router)
+app.include_router(unsubscribe_router)
 app.include_router(monthly_set_router)
 app.include_router(admin_monthly_set_router)
 app.include_router(admin_auth_router)

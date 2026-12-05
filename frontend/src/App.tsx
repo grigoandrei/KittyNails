@@ -10,6 +10,7 @@ import { BookingModal } from "./components/BookingModal";
 import { MonthlySetsSection } from "./components/MonthlySetsSection";
 import type { MonthlySetDesign } from "./api";
 import { BookingSuccess, BookingCancelled } from "./components/BookingResult";
+import { Unsubscribe } from "./components/Unsubscribe";
 import { AuthProvider } from "./admin/AuthContext";
 import { AdminLayout } from "./admin/AdminLayout";
 import { LoginPage } from "./admin/LoginPage";
@@ -58,6 +59,7 @@ export default function App() {
         <Route path="/" element={<PublicSite />} />
         <Route path="/booking/success" element={<BookingSuccess />} />
         <Route path="/booking/cancelled" element={<BookingCancelled />} />
+        <Route path="/unsubscribe" element={<Unsubscribe />} />
         <Route path="/admin/login" element={<LoginPage />} />
         <Route path="/admin" element={<AdminLayout />}>
           <Route index element={<Navigate to="/admin/dashboard" replace />} />

@@ -15,6 +15,7 @@ from sqlalchemy.pool import NullPool
 from src.config import settings
 from src.models.appointment import Appointment, Status
 from src.services.email_service import send_reminder_email
+from src.services.rebooking_service import send_rebooking_emails
 from src.services.service_names import resolve_service_names
 
 logger = logging.getLogger(__name__)
@@ -82,8 +83,28 @@ async def _send_reminders():
 
 def handler(event, context):
     """Lambda entry point for the reminder email scheduler."""
-    result = asyncio.run(_send_reminders())
+    result = asyncio.run(_run())
     return {
         "statusCode": 200,
         "body": result,
     }
+
+
+async def _run() -> dict:
+    result = await _send_reminders()
+    # A failure here must never stop reminders, so it runs second and is caught.
+    try:
+        result.update(await _send_rebooking())
+    except Exception as e:  # noqa: BLE001
+        logger.error("Rebooking emails failed: %s", e)
+    return result
+
+
+async def _send_rebooking() -> dict:
+    engine = create_async_engine(settings.DATABASE_URL, poolclass=NullPool)
+    async_session = async_sessionmaker(engine, expire_on_commit=False)
+    try:
+        async with async_session() as db:
+            return await send_rebooking_emails(db)
+    finally:
+        await engine.dispose()

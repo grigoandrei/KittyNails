@@ -7,6 +7,7 @@ import boto3
 from botocore.exceptions import ClientError
 
 from src.config import settings
+from src.services.email_optout import is_placeholder_email, unsubscribe_url
 
 logger = logging.getLogger(__name__)
 
@@ -233,8 +234,58 @@ async def send_reminder_email(
     return _send_email(client_email, subject, html_body)
 
 
+def _rebooking_html(client_email: str) -> str:
+    """Build the "time for your next set" email sent 3 weeks after a visit."""
+    site = settings.FRONTEND_URL.rstrip("/")
+    content = f"""\
+<h2 style="margin:0 0 20px; color:#1f2937; font-size:22px;">Time for a fresh set? 💅</h2>
+<p style="color:#4b5563; font-size:16px; line-height:1.6; margin:0 0 20px;">
+    It has been about three weeks since your last visit. This is usually when gel starts
+    to grow out, so now is a good time to book your next appointment.
+</p>
+<p style="color:#4b5563; font-size:16px; line-height:1.6; margin:0 0 25px;">
+    Upload a photo of the design you love and get an instant price estimate. Or pick one of
+    our Monthly sets. Each one is one of a kind and can be booked by only one client.
+</p>
+<table role="presentation" cellspacing="0" cellpadding="0" align="center" style="margin:0 auto 15px;">
+    <tr>
+        <td style="background-color:#be185d; border-radius:8px;">
+            <a href="{site}/" style="display:inline-block; padding:14px 28px; color:#ffffff;
+               font-size:16px; font-weight:600; text-decoration:none;">Book your next set</a>
+        </td>
+    </tr>
+</table>
+<p style="text-align:center; margin:0 0 30px;">
+    <a href="{site}/#monthly-sets" style="color:#be185d; font-size:15px;">See the Monthly sets</a>
+</p>
+<p style="color:#6b7280; font-size:13px; margin:0 0 20px;">
+    See you soon! 🐱
+</p>
+<p style="color:#9ca3af; font-size:12px; line-height:1.5; margin:0;">
+    You get this email because you visited us before.
+    <a href="{unsubscribe_url(client_email)}" style="color:#9ca3af;">Unsubscribe</a>
+    from emails like this. Booking confirmations and reminders will still reach you.
+</p>"""
+    return _base_html("Time for your next set", content)
+
+
+async def send_rebooking_email(client_email: str) -> bool:
+    """Send the rebooking nudge. Returns True on success."""
+    if not settings.SES_ENABLED:
+        logger.info("SES disabled — skipping rebooking email to %s", client_email)
+        return False
+
+    subject = f"Time for your next set? 💅 {settings.STUDIO_NAME}"
+    return _send_email(client_email, subject, _rebooking_html(client_email))
+
+
 def _send_email(to_email: str, subject: str, html_body: str) -> bool:
     """Low-level SES send. Returns True on success, False on failure."""
+    if is_placeholder_email(to_email):
+        # Instagram bookings carry fake addresses. Sending would only bounce
+        # and hurt the SES sender reputation.
+        logger.info("Skipping placeholder address %s: %s", to_email, subject)
+        return False
     try:
         client = _get_ses_client()
         client.send_email(

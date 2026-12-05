@@ -56,12 +56,6 @@ export function Navbar({ onBookNow }: NavbarProps) {
               Gallery
             </a>
             <a
-              href="#testimonials"
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
-            >
-              Reviews
-            </a>
-            <a
               href={INSTAGRAM_URL}
               target="_blank"
               rel="noopener noreferrer"
@@ -111,13 +105,6 @@ export function Navbar({ onBookNow }: NavbarProps) {
                 className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
               >
                 Gallery
-              </a>
-              <a
-                href="#testimonials"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
-              >
-                Reviews
               </a>
               <a
                 href={INSTAGRAM_URL}

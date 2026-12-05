@@ -1,9 +1,12 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { Check, X } from "lucide-react";
+import { useI18n } from "../i18n";
 
 export function BookingSuccess() {
   const [params] = useSearchParams();
   const isMonthlySet = params.get("type") === "monthly-sets";
+  const { t, home } = useI18n();
+  const tr = t.booking.result;
 
   return (
     <div className="min-h-screen bg-background text-foreground flex items-center justify-center px-4">
@@ -12,16 +15,14 @@ export function BookingSuccess() {
           <Check className="w-8 h-8 text-green-600" />
         </div>
         <h1 className="font-[family-name:var(--font-serif)] text-2xl font-semibold mb-2">
-          {isMonthlySet ? "It's yours!" : "Payment Successful!"}
+          {isMonthlySet ? tr.monthlySetTitle : tr.successTitle}
         </h1>
         <p className="text-muted-foreground text-sm mb-6">
-          {isMonthlySet
-            ? "Your deposit has been received and this one-of-a-kind design is now saved just for you. "
-            : "Your deposit has been received and your appointment is confirmed. "}
-          A confirmation email is on its way with all the details.
+          {isMonthlySet ? tr.monthlySetText : tr.successText}
+          {tr.emailOnWay}
         </p>
         <div className="bg-secondary rounded-xl p-4 text-sm text-muted-foreground mb-6">
-          Need to reach the nail artist? Send a DM on{" "}
+          {tr.reachArtist}{" "}
           <a
             href="https://www.instagram.com/kittynails_berlin/"
             target="_blank"
@@ -32,10 +33,10 @@ export function BookingSuccess() {
           </a>
         </div>
         <Link
-          to="/"
+          to={home}
           className="inline-block bg-primary text-primary-foreground px-6 py-2.5 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
         >
-          Back to Home
+          {tr.backHome}
         </Link>
       </div>
     </div>
@@ -43,6 +44,8 @@ export function BookingSuccess() {
 }
 
 export function BookingCancelled() {
+  const { t, home } = useI18n();
+  const tr = t.booking.result;
   return (
     <div className="min-h-screen bg-background text-foreground flex items-center justify-center px-4">
       <div className="max-w-md w-full text-center bg-card rounded-2xl shadow-xl border border-border p-8">
@@ -50,18 +53,16 @@ export function BookingCancelled() {
           <X className="w-8 h-8 text-red-600" />
         </div>
         <h1 className="font-[family-name:var(--font-serif)] text-2xl font-semibold mb-2">
-          Payment Cancelled
+          {tr.cancelledTitle}
         </h1>
         <p className="text-muted-foreground text-sm mb-6">
-          Your payment was cancelled and no charge was made. Your appointment
-          slot was not reserved. Feel free to try booking again whenever you're
-          ready.
+          {tr.cancelledText}
         </p>
         <Link
-          to="/"
+          to={home}
           className="inline-block bg-primary text-primary-foreground px-6 py-2.5 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
         >
-          Back to Home
+          {tr.backHome}
         </Link>
       </div>
     </div>

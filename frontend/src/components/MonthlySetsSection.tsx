@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Clock, Expand, Loader2, Sparkles, X } from "lucide-react";
 import { fetchMonthlySets, formatDuration, type MonthlySetDesign } from "../api";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, InstagramIcon } from "./Instagram";
+import { useI18n } from "../i18n";
 
 interface MonthlySetsSectionProps {
   onBook: (design: MonthlySetDesign) => void;
@@ -9,6 +10,7 @@ interface MonthlySetsSectionProps {
 
 /** One-of-one designs the artist wants to do. Booked ones are never listed. */
 export function MonthlySetsSection({ onBook }: MonthlySetsSectionProps) {
+  const { t } = useI18n();
   const [designs, setDesigns] = useState<MonthlySetDesign[]>([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -39,21 +41,21 @@ export function MonthlySetsSection({ onBook }: MonthlySetsSectionProps) {
           <div className="max-w-2xl">
             <p className="mb-3 flex items-center gap-2 text-xs font-medium uppercase tracking-[0.28em] text-primary-dark">
               <Sparkles className="w-3.5 h-3.5" />
-              Artist's pick
+              {t.monthlySets.eyebrow}
             </p>
             <h2 className="font-[family-name:var(--font-serif)] text-3xl sm:text-5xl font-semibold">
-              Monthly sets
+              {t.monthlySets.title}
             </h2>
             <p className="mt-4 max-w-xl text-sm sm:text-base leading-7 text-muted-foreground">
-              Sets that show off my creativity, my style and some discounts for you 🤭
+              {t.monthlySets.subtitle}
             </p>
             <p className="mt-2 max-w-xl text-xs sm:text-sm text-muted-foreground">
-              Each set is one of a kind. Once it's booked, it's gone.
+              {t.monthlySets.oneOfAKind}
             </p>
           </div>
           {!loading && designs.length > 0 && (
             <span className="self-start md:self-auto rounded-full bg-primary-light/60 px-3 py-2 text-xs text-muted-foreground">
-              {designs.length} available
+              {t.monthlySets.available(designs.length)}
             </span>
           )}
         </div>
@@ -61,7 +63,7 @@ export function MonthlySetsSection({ onBook }: MonthlySetsSectionProps) {
         {loading ? (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            <span className="ml-3 text-muted-foreground">Loading designs...</span>
+            <span className="ml-3 text-muted-foreground">{t.monthlySets.loading}</span>
           </div>
         ) : designs.length === 0 ? (
           <MonthlySetEmpty />
@@ -76,7 +78,7 @@ export function MonthlySetsSection({ onBook }: MonthlySetsSectionProps) {
                   type="button"
                   onClick={() => setViewing(design)}
                   className="relative block aspect-[4/4.6] w-full overflow-hidden bg-primary-light/30 cursor-zoom-in"
-                  aria-label={`View ${design.title} full screen`}
+                  aria-label={t.monthlySets.viewFullScreen(design.title)}
                 >
                   {design.image_url && (
                     <img
@@ -110,7 +112,7 @@ export function MonthlySetsSection({ onBook }: MonthlySetsSectionProps) {
                     onClick={() => onBook(design)}
                     className="w-full rounded-full bg-primary px-5 py-3 text-sm font-medium text-primary-foreground transition hover:bg-primary-dark cursor-pointer"
                   >
-                    Book this design
+                    {t.monthlySets.bookDesign}
                   </button>
                 </div>
               </article>
@@ -129,7 +131,7 @@ export function MonthlySetsSection({ onBook }: MonthlySetsSectionProps) {
           <button
             className="absolute right-5 top-5 grid h-11 w-11 place-items-center rounded-full bg-white/10 text-white hover:bg-white/20 cursor-pointer"
             onClick={() => setViewing(null)}
-            aria-label="Close full screen photo"
+            aria-label={t.monthlySets.closeFullScreen}
           >
             <X className="w-5 h-5" />
           </button>
@@ -158,7 +160,7 @@ export function MonthlySetsSection({ onBook }: MonthlySetsSectionProps) {
               }}
               className="rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground hover:bg-primary-dark cursor-pointer"
             >
-              Book this design
+              {t.monthlySets.bookDesign}
             </button>
           </div>
         </div>
@@ -168,16 +170,17 @@ export function MonthlySetsSection({ onBook }: MonthlySetsSectionProps) {
 }
 
 function MonthlySetEmpty() {
+  const { t } = useI18n();
   return (
     <div className="rounded-[28px] border border-dashed border-primary-light bg-card px-6 py-16 text-center shadow-sm">
       <div className="mx-auto mb-5 grid h-14 w-14 place-items-center rounded-full bg-primary-light/60 text-primary-dark">
         <Sparkles className="w-5 h-5" />
       </div>
       <h3 className="font-[family-name:var(--font-serif)] text-2xl font-semibold">
-        Fresh ideas are blooming
+        {t.monthlySets.emptyTitle}
       </h3>
       <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted-foreground">
-        All current designs have found their person. Follow along for the next drop.
+        {t.monthlySets.emptyText}
       </p>
       <a
         href={INSTAGRAM_URL}

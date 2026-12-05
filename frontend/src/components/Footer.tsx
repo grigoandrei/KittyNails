@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Sparkles } from "lucide-react";
+import { useI18n } from "../i18n";
 
 interface NailType {
   id: string;
@@ -7,6 +8,7 @@ interface NailType {
 }
 
 export function Footer() {
+  const { t } = useI18n();
   const [nailTypes, setNailTypes] = useState<NailType[]>([]);
 
   useEffect(() => {
@@ -31,15 +33,14 @@ export function Footer() {
               </span>
             </div>
             <p className="text-white/60 text-sm leading-relaxed">
-              Korean nail art studio specializing in minimalist, elegant designs
-              that express your unique style.
+              {t.footer.about}
             </p>
           </div>
 
           {/* Services */}
           <div>
             <h4 className="font-semibold text-sm uppercase tracking-wider mb-4 text-white/80">
-              Services
+              {t.footer.services}
             </h4>
             <ul className="space-y-2">
               {nailTypes.length > 0 ? (
@@ -49,7 +50,7 @@ export function Footer() {
                   </li>
                 ))
               ) : (
-                <li className="text-sm text-white/40">Loading...</li>
+                <li className="text-sm text-white/40">{t.footer.loading}</li>
               )}
             </ul>
           </div>
@@ -57,7 +58,7 @@ export function Footer() {
           {/* Contact */}
           <div>
             <h4 className="font-semibold text-sm uppercase tracking-wider mb-4 text-white/80">
-              Visit Us
+              {t.footer.visitUs}
             </h4>
             <div className="text-sm text-white/60 space-y-2">
               <p>Stallschreiberstraße 16</p>
@@ -68,7 +69,7 @@ export function Footer() {
 
         <div className="border-t border-white/10 mt-12 pt-8 text-center">
           <p className="text-xs text-white/40">
-            &copy; {new Date().getFullYear()} KittyNails. All rights reserved.
+            &copy; {new Date().getFullYear()} KittyNails. {t.footer.rights}
           </p>
         </div>
       </div>

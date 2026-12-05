@@ -20,6 +20,7 @@ import {
   type ServiceRef,
   type MonthlySetDesign,
 } from "../api";
+import { useI18n } from "../i18n";
 
 function cn(...inputs: (string | undefined | null | false)[]) {
   return twMerge(clsx(inputs));
@@ -54,6 +55,8 @@ interface BookingModalProps {
 const STRIP_LIMIT = 3;
 
 export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: BookingModalProps) {
+  const { t } = useI18n();
+  const tb = t.booking;
   const [step, setStep] = useState<Step>("photo");
 
   // Photo upload
@@ -201,11 +204,11 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
     if (!file) return;
 
     if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
+      toast.error(tb.errors.notImage);
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image must be under 5 MB");
+      toast.error(tb.errors.tooLarge);
       return;
     }
 
@@ -226,7 +229,7 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
       setStep("estimate");
     } catch (err) {
       setAnalyzeError(
-        err instanceof Error ? err.message : "Analysis failed. Please try again."
+        err instanceof Error ? err.message : tb.errors.analysisFailed
       );
     } finally {
       setAnalyzing(false);
@@ -246,7 +249,7 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
       const list = nailTypes.length ? nailTypes : await fetchNailTypes();
       const service = list.find((nt) => nt.name === name);
       if (!service) {
-        toast.error(`${name} is not currently available.`);
+        toast.error(tb.errors.serviceUnavailable(name));
         return;
       }
       setFixedService(service);
@@ -256,7 +259,7 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
       setNeedsRemoval(false);
       setStep("datetime");
     } catch {
-      toast.error("Failed to load service. Please try again.");
+      toast.error(tb.errors.serviceLoadFailed);
     }
   }
 
@@ -272,11 +275,11 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
       setAvailableDates(dates);
     } catch (err) {
       if (isDesignGone(err)) setMonthlySetTaken(true);
-      else setDatesError("Failed to load available dates.");
+      else setDatesError(tb.errors.datesFailed);
     } finally {
       setDatesLoading(false);
     }
-  }, [service, calendarMonth, isDesignGone]);
+  }, [service, calendarMonth, isDesignGone, tb]);
 
   useEffect(() => {
     if (step === "datetime" && service) {
@@ -296,11 +299,11 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
       setTimeSlots(slots);
     } catch (err) {
       if (isDesignGone(err)) setMonthlySetTaken(true);
-      else setSlotsError("Failed to load time slots.");
+      else setSlotsError(tb.errors.slotsFailed);
     } finally {
       setSlotsLoading(false);
     }
-  }, [service, selectedDate, isDesignGone]);
+  }, [service, selectedDate, isDesignGone, tb]);
 
   useEffect(() => {
     if (selectedDate) {
@@ -353,7 +356,7 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
       const dateStr = format(selectedDate, "yyyy-MM-dd");
       const freshSlots = await fetchSlots(service, dateStr);
       if (!freshSlots.includes(selectedTime)) {
-        toast.error("This time slot is no longer available. Please choose another.");
+        toast.error(tb.errors.slotTaken);
         setSelectedTime(null);
         setTimeSlots(freshSlots);
         setStep("datetime");
@@ -391,7 +394,7 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
         return;
       }
       toast.error(
-        err instanceof Error ? err.message : "Failed to start checkout."
+        err instanceof Error ? err.message : tb.errors.checkoutFailed
       );
       // Slot was likely taken — go back to time selection and refresh
       setSelectedTime(null);
@@ -406,9 +409,7 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
   const steps: Step[] = monthlySet
     ? ["design", "datetime", "confirm"]
     : ["photo", "estimate", "datetime", "confirm"];
-  const stepLabels = monthlySet
-    ? ["Your Design", "Date & Time", "Confirm"]
-    : ["Upload Photo", "Estimate", "Date & Time", "Confirm"];
+  const stepLabels = monthlySet ? tb.modal.stepsMonthlySet : tb.modal.steps;
   // The photo step is where the monthly set path starts, so count it as step one.
   const currentStepIndex = Math.max(steps.indexOf(step), 0);
 
@@ -418,16 +419,16 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
         <Dialog.Overlay className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50" />
         <Dialog.Content className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-50 w-[95vw] max-w-lg max-h-[90vh] overflow-y-auto bg-card rounded-2xl shadow-xl border border-border p-6">
           {/* Close button */}
-          <Dialog.Close className="absolute top-4 right-4 p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-secondary transition-colors">
+          <Dialog.Close aria-label={tb.modal.close} className="absolute top-4 right-4 p-1.5 text-muted-foreground hover:text-foreground rounded-lg hover:bg-secondary transition-colors">
             <X className="w-5 h-5" />
           </Dialog.Close>
 
           <Dialog.Title className="font-[family-name:var(--font-serif)] text-xl font-semibold mb-1">
-            {confirmed ? "Booking Confirmed" : "Book an Appointment"}
+            {confirmed ? tb.modal.titleConfirmed : tb.modal.title}
           </Dialog.Title>
           <Dialog.Description className="text-sm text-muted-foreground mb-6">
             {confirmed
-              ? "Your appointment has been scheduled."
+              ? tb.modal.descriptionConfirmed
               : stepLabels[currentStepIndex]}
           </Dialog.Description>
 
@@ -498,7 +499,7 @@ export function BookingModal({ open, onOpenChange, initialMonthlySet = null }: B
               onRetrySlots={loadTimeSlots}
               onContinue={() => setStep("confirm")}
               onBack={goBack}
-              renderCalendar={() => renderCalendar(calendarMonth, selectedDate, isDateAvailable, setSelectedDate)}
+              renderCalendar={() => renderCalendar(calendarMonth, selectedDate, isDateAvailable, setSelectedDate, tb.formats.weekdays)}
             />
           )}
 
@@ -530,7 +531,8 @@ function renderCalendar(
   calendarMonth: Date,
   selectedDate: Date | null,
   isDateAvailable: (day: number) => boolean,
-  setSelectedDate: (d: Date) => void
+  setSelectedDate: (d: Date) => void,
+  weekdays: string[]
 ) {
   const daysInMonth = getDaysInMonth(calendarMonth);
   const firstDayOfWeek = getDay(startOfMonth(calendarMonth));
@@ -541,7 +543,7 @@ function renderCalendar(
 
   return (
     <div className="grid grid-cols-7 gap-1">
-      {["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"].map((day) => (
+      {weekdays.map((day) => (
         <div key={day} className="text-center text-xs text-muted-foreground font-medium py-2">
           {day}
         </div>
@@ -578,6 +580,8 @@ function ConfirmedView({ analysis, fixedService, selectedTime, email, onClose }:
   email: string;
   onClose: () => void;
 }) {
+  const { t, dateLocale } = useI18n();
+  const tc = t.booking.confirmed;
   const serviceName = fixedService
     ? fixedService.name
     : `${analysis?.nail_type} + ${analysis?.design_tier}`;
@@ -590,27 +594,27 @@ function ConfirmedView({ analysis, fixedService, selectedTime, email, onClose }:
       <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
         <Check className="w-8 h-8 text-green-600" />
       </div>
-      <h3 className="font-semibold text-lg mb-2">You are all set!</h3>
+      <h3 className="font-semibold text-lg mb-2">{tc.heading}</h3>
       <p className="text-muted-foreground text-sm mb-4">
-        A confirmation email will be sent to{" "}
+        {tc.emailSent}{" "}
         <span className="font-medium text-foreground">{email}</span>
       </p>
       <div className="bg-secondary rounded-xl p-4 text-left text-sm space-y-1">
         <p>
-          <span className="text-muted-foreground">Service:</span>{" "}
+          <span className="text-muted-foreground">{tc.service}</span>{" "}
           {serviceName}
         </p>
         <p>
-          <span className="text-muted-foreground">Price:</span>{" "}
+          <span className="text-muted-foreground">{tc.price}</span>{" "}
           €{price.toFixed(2)}
         </p>
         <p>
-          <span className="text-muted-foreground">Date & Time:</span>{" "}
-          {selectedTime && format(parseISO(selectedTime), "MMM d, yyyy 'at' h:mm a")}
+          <span className="text-muted-foreground">{tc.dateTime}</span>{" "}
+          {selectedTime && format(parseISO(selectedTime), t.booking.formats.dateTime, { locale: dateLocale })}
         </p>
       </div>
       <p className="text-sm text-muted-foreground mt-5">
-        If you want to reach out to the nail artist, please leave a DM at:{" "}
+        {tc.reachOut}{" "}
         <a
           href="https://www.instagram.com/kittynails_berlin/"
           target="_blank"
@@ -624,7 +628,7 @@ function ConfirmedView({ analysis, fixedService, selectedTime, email, onClose }:
         onClick={onClose}
         className="mt-6 bg-primary text-primary-foreground px-6 py-2.5 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors cursor-pointer"
       >
-        Done
+        {tc.done}
       </button>
     </div>
   );
@@ -635,6 +639,8 @@ function MonthlySetStrip({ designs, onSelect, onSeeAll }: {
   onSelect: (design: MonthlySetDesign) => void;
   onSeeAll: () => void;
 }) {
+  const { t } = useI18n();
+  const ts = t.booking.strip;
   if (designs.length === 0) return null;
   const shown = designs.slice(0, STRIP_LIMIT);
 
@@ -644,14 +650,14 @@ function MonthlySetStrip({ designs, onSelect, onSeeAll }: {
         <div>
           <p className="flex items-center gap-1.5 text-sm font-semibold text-primary-dark">
             <Sparkles className="w-3.5 h-3.5" />
-            Monthly sets
+            {ts.title}
           </p>
           <p className="mt-0.5 text-xs text-muted-foreground">
-            Sets that show off my creativity, my style and some discounts for you 🤭
+            {ts.subtitle}
           </p>
         </div>
         <span className="shrink-0 rounded-full bg-card px-2.5 py-1 text-[11px] font-medium text-primary-dark">
-          {designs.length} available
+          {ts.available(designs.length)}
         </span>
       </div>
 
@@ -692,7 +698,7 @@ function MonthlySetStrip({ designs, onSelect, onSeeAll }: {
           onClick={onSeeAll}
           className="mt-3 text-xs font-medium text-primary-dark hover:underline underline-offset-4 cursor-pointer"
         >
-          See all {designs.length} designs
+          {ts.seeAll(designs.length)}
         </button>
       )}
     </div>
@@ -704,10 +710,11 @@ function DesignStep({ design, onContinue, onBack }: {
   onContinue: () => void;
   onBack: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div>
       <p className="mb-3 text-xs font-medium uppercase tracking-[0.2em] text-primary-dark">
-        Your chosen design
+        {t.booking.design.eyebrow}
       </p>
       <div className="overflow-hidden rounded-2xl border border-border bg-card sm:flex">
         {design.image_url && (
@@ -734,7 +741,7 @@ function DesignStep({ design, onContinue, onBack }: {
             <p className="mt-3 text-sm leading-6 text-muted-foreground">{design.description}</p>
           )}
           <p className="mt-4 rounded-xl bg-primary-light/40 px-3 py-2 text-xs leading-5 text-primary-dark">
-            This design is unique and disappears once booked.
+            {t.booking.design.unique}
           </p>
         </div>
       </div>
@@ -744,13 +751,13 @@ function DesignStep({ design, onContinue, onBack }: {
           onClick={onBack}
           className="text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         >
-          Back
+          {t.booking.common.back}
         </button>
         <button
           onClick={onContinue}
           className="bg-primary text-primary-foreground px-5 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors cursor-pointer"
         >
-          Choose Date & Time
+          {t.booking.common.chooseDateTime}
         </button>
       </div>
     </div>
@@ -758,22 +765,24 @@ function DesignStep({ design, onContinue, onBack }: {
 }
 
 function DesignTakenView({ onBack }: { onBack: () => void }) {
+  const { t } = useI18n();
+  const tt = t.booking.taken;
   return (
     <div className="text-center py-8">
       <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto mb-4">
         <HeartCrack className="w-7 h-7 text-red-500" />
       </div>
       <h3 className="font-[family-name:var(--font-serif)] text-2xl font-semibold mb-2">
-        This one just got away
+        {tt.heading}
       </h3>
       <p className="text-muted-foreground text-sm max-w-sm mx-auto">
-        Another client booked this design a moment ago. You have not been charged.
+        {tt.text}
       </p>
       <button
         onClick={onBack}
         className="mt-6 bg-primary text-primary-foreground px-6 py-2.5 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors cursor-pointer"
       >
-        See other designs
+        {tt.seeOthers}
       </button>
     </div>
   );
@@ -792,6 +801,8 @@ function PhotoStep({ monthlySetDesigns, onSelectMonthlySet, onSeeAllDesigns, pre
   nailTypes: NailType[];
   onFixedService: (name: string) => void;
 }) {
+  const { t } = useI18n();
+  const tp = t.booking.photo;
   const japanese = nailTypes.find((nt) => nt.name === JAPANESE_MANICURE_NAME);
   const removal = nailTypes.find((nt) => nt.name === REMOVAL_ONLY_NAME);
 
@@ -801,7 +812,7 @@ function PhotoStep({ monthlySetDesigns, onSelectMonthlySet, onSeeAllDesigns, pre
       <div className="text-center">
         {monthlySetDesigns.length > 0 && (
           <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wide font-medium">
-            Or get an estimate for your own idea
+            {tp.ownIdea}
           </p>
         )}
         <div className="border-2 border-dashed border-border rounded-xl p-8 hover:border-primary/50 transition-colors">
@@ -809,7 +820,7 @@ function PhotoStep({ monthlySetDesigns, onSelectMonthlySet, onSeeAllDesigns, pre
             <div className="space-y-4">
               <img
                 src={previewUrl}
-                alt="Nail photo preview"
+                alt={tp.previewAlt}
                 className="max-h-48 mx-auto rounded-lg object-cover"
               />
               <p className="text-sm text-muted-foreground">{selectedFile?.name}</p>
@@ -818,10 +829,10 @@ function PhotoStep({ monthlySetDesigns, onSelectMonthlySet, onSeeAllDesigns, pre
             <div className="space-y-3">
               <Upload className="w-10 h-10 text-muted-foreground mx-auto" />
               <p className="text-sm text-muted-foreground">
-                Upload a photo of your nails or a reference design
+                {tp.uploadHint}
               </p>
               <p className="text-xs text-muted-foreground">
-                JPG, PNG, GIF or WebP · Max 5 MB
+                {tp.fileTypes}
               </p>
             </div>
           )}
@@ -833,7 +844,7 @@ function PhotoStep({ monthlySetDesigns, onSelectMonthlySet, onSeeAllDesigns, pre
               className="hidden"
             />
             <span className="px-4 py-2 bg-secondary text-foreground rounded-lg text-sm font-medium hover:bg-secondary/80 transition-colors inline-block">
-              {previewUrl ? "Choose Different Photo" : "Select Photo"}
+              {previewUrl ? tp.changePhoto : tp.selectPhoto}
             </span>
           </label>
         </div>
@@ -856,13 +867,13 @@ function PhotoStep({ monthlySetDesigns, onSelectMonthlySet, onSeeAllDesigns, pre
           )}
         >
           {analyzing && <Loader2 className="w-4 h-4 animate-spin" />}
-          {analyzing ? "Analyzing..." : "Get AI Estimate"}
+          {analyzing ? tp.analyzing : tp.getEstimate}
           {!analyzing && <Sparkles className="w-4 h-4" />}
         </button>
 
         {/* Japanese Manicure option */}
         <div className="mt-8 pt-6 border-t border-border">
-          <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wide font-medium">Or choose a fixed-price service</p>
+          <p className="text-xs text-muted-foreground mb-3 uppercase tracking-wide font-medium">{tp.fixedPrice}</p>
           <button
             onClick={() => onFixedService(JAPANESE_MANICURE_NAME)}
             disabled={analyzing}
@@ -873,15 +884,15 @@ function PhotoStep({ monthlySetDesigns, onSelectMonthlySet, onSeeAllDesigns, pre
                 <Leaf className="w-5 h-5 text-green-600" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm group-hover:text-primary transition-colors">Japanese Manicure</p>
+                <p className="font-semibold text-sm group-hover:text-primary transition-colors">{tp.japaneseTitle}</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  €{japanese?.price ?? 30} · {japanese?.duration_minutes ?? 60} min
+                  €{japanese?.price ?? 30} · {japanese?.duration_minutes ?? 60} {t.booking.common.min}
                 </p>
               </div>
               <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0" />
             </div>
             <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
-              A traditional, chemical-free nail care treatment rooted in a centuries-old ritual. Focuses entirely on healing, strengthening, and adding a natural, pearly gloss to bare nails without using any gel, acrylics, or synthetic nail polish.
+              {tp.japaneseText}
             </p>
           </button>
 
@@ -896,15 +907,15 @@ function PhotoStep({ monthlySetDesigns, onSelectMonthlySet, onSeeAllDesigns, pre
                   <Eraser className="w-5 h-5 text-primary-dark" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="font-semibold text-sm group-hover:text-primary transition-colors">Removal only</p>
+                  <p className="font-semibold text-sm group-hover:text-primary transition-colors">{tp.removalTitle}</p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {removal.duration_minutes} min · covered by your €{DEPOSIT} deposit
+                    {tp.removalMeta(removal.duration_minutes, DEPOSIT)}
                   </p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground group-hover:text-primary transition-colors flex-shrink-0" />
               </div>
               <p className="text-xs text-muted-foreground mt-3 leading-relaxed">
-                Just want your old gel or extensions taken off? Pay the deposit online and nothing more at the studio.
+                {tp.removalText}
               </p>
             </button>
           )}
@@ -919,6 +930,8 @@ function EstimateStep({ analysis, onContinue, onBack }: {
   onContinue: () => void;
   onBack: () => void;
 }) {
+  const { t } = useI18n();
+  const te = t.booking.estimate;
   if (!analysis) return null;
 
   return (
@@ -926,27 +939,27 @@ function EstimateStep({ analysis, onContinue, onBack }: {
       {/* Estimate card */}
       <div className="bg-secondary rounded-xl p-5 space-y-4">
         <div className="flex items-center justify-between">
-          <h4 className="font-semibold">AI Estimate</h4>
+          <h4 className="font-semibold">{te.heading}</h4>
         </div>
 
         <div className="grid grid-cols-2 gap-3 text-sm">
           <div>
-            <span className="text-muted-foreground">Nail Type</span>
+            <span className="text-muted-foreground">{te.nailType}</span>
             <p className="font-medium">{analysis.nail_type}</p>
           </div>
           <div>
-            <span className="text-muted-foreground">Design Tier</span>
+            <span className="text-muted-foreground">{te.designTier}</span>
             <p className="font-medium">{analysis.design_tier}</p>
           </div>
           <div>
-            <span className="text-muted-foreground">Estimated Price</span>
+            <span className="text-muted-foreground">{te.price}</span>
             <p className="font-medium text-lg">€{analysis.estimated_price.toFixed(2)}</p>
           </div>
           <div>
-            <span className="text-muted-foreground">Duration</span>
+            <span className="text-muted-foreground">{te.duration}</span>
             <p className="font-medium flex items-center gap-1">
               <Clock className="w-3.5 h-3.5" />
-              {analysis.estimated_duration_minutes} min
+              {analysis.estimated_duration_minutes} {t.booking.common.min}
             </p>
           </div>
         </div>
@@ -960,7 +973,7 @@ function EstimateStep({ analysis, onContinue, onBack }: {
       <div className="mt-4 flex items-start gap-2 text-xs text-muted-foreground bg-blue-50 rounded-lg p-3">
         <Info className="w-4 h-4 mt-0.5 shrink-0 text-blue-500" />
         <span>
-          This is an AI-generated estimate. The final price may vary based on the actual consultation with your nail artist.
+          {te.disclaimer}
         </span>
       </div>
 
@@ -970,13 +983,13 @@ function EstimateStep({ analysis, onContinue, onBack }: {
           onClick={onBack}
           className="text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         >
-          Back
+          {t.booking.common.back}
         </button>
         <button
           onClick={onContinue}
           className="bg-primary text-primary-foreground px-5 py-2 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors cursor-pointer"
         >
-          Choose Date & Time
+          {t.booking.common.chooseDateTime}
         </button>
       </div>
     </div>
@@ -1002,6 +1015,9 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
   onBack: () => void;
   renderCalendar: () => React.ReactNode;
 }) {
+  const { t, dateLocale } = useI18n();
+  const td = t.booking.datetime;
+  const tf = t.booking.formats;
   return (
     <div>
       {/* Calendar Header */}
@@ -1009,6 +1025,7 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
         <button
           onClick={onPrevMonth}
           disabled={!canGoPrevMonth}
+          aria-label={td.prevMonth}
           className={cn(
             "p-1.5 rounded-lg transition-colors cursor-pointer",
             canGoPrevMonth ? "hover:bg-secondary text-foreground" : "text-muted-foreground/40 cursor-not-allowed"
@@ -1017,10 +1034,11 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
           <ChevronLeft className="w-4 h-4" />
         </button>
         <span className="text-sm font-medium">
-          {format(calendarMonth, "MMMM yyyy")}
+          {format(calendarMonth, tf.month, { locale: dateLocale })}
         </span>
         <button
           onClick={onNextMonth}
+          aria-label={td.nextMonth}
           className="p-1.5 rounded-lg hover:bg-secondary text-foreground transition-colors cursor-pointer"
         >
           <ChevronRight className="w-4 h-4" />
@@ -1031,14 +1049,14 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
       {datesLoading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="w-5 h-5 text-primary animate-spin" />
-          <span className="ml-2 text-sm text-muted-foreground">Loading dates...</span>
+          <span className="ml-2 text-sm text-muted-foreground">{td.loadingDates}</span>
         </div>
       ) : datesError ? (
         <div className="text-center py-8">
           <AlertCircle className="w-6 h-6 text-destructive mx-auto mb-2" />
           <p className="text-sm text-destructive mb-3">{datesError}</p>
           <button onClick={onRetryDates} className="text-sm text-primary hover:text-primary-dark underline underline-offset-4 cursor-pointer">
-            Retry
+            {t.booking.common.retry}
           </button>
         </div>
       ) : (
@@ -1049,13 +1067,13 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
       {selectedDate && (
         <div className="mt-6 border-t border-border pt-4">
           <h4 className="text-sm font-medium mb-3">
-            Available times for {format(selectedDate, "MMM d")}
+            {td.availableTimes(format(selectedDate, tf.day, { locale: dateLocale }))}
           </h4>
 
           {slotsLoading && (
             <div className="flex items-center justify-center py-6">
               <Loader2 className="w-4 h-4 text-primary animate-spin" />
-              <span className="ml-2 text-sm text-muted-foreground">Loading times...</span>
+              <span className="ml-2 text-sm text-muted-foreground">{td.loadingTimes}</span>
             </div>
           )}
 
@@ -1063,14 +1081,14 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
             <div className="text-center py-4">
               <p className="text-sm text-destructive mb-2">{slotsError}</p>
               <button onClick={onRetrySlots} className="text-sm text-primary hover:text-primary-dark underline underline-offset-4 cursor-pointer">
-                Retry
+                {t.booking.common.retry}
               </button>
             </div>
           )}
 
           {!slotsLoading && !slotsError && timeSlots.length === 0 && (
             <p className="text-sm text-muted-foreground text-center py-4">
-              No slots available for this date.
+              {td.noSlots}
             </p>
           )}
 
@@ -1090,7 +1108,7 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
                         : "border-border hover:border-primary/50 hover:bg-primary/5"
                     )}
                   >
-                    {format(time, "h:mm a")}
+                    {format(time, tf.time, { locale: dateLocale })}
                   </button>
                 );
               })}
@@ -1102,7 +1120,7 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
       {/* Navigation */}
       <div className="flex justify-between mt-6 pt-4 border-t border-border">
         <button onClick={onBack} className="text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer">
-          Back
+          {t.booking.common.back}
         </button>
         <button
           onClick={onContinue}
@@ -1114,7 +1132,7 @@ function DateTimeStep({ calendarMonth, canGoPrevMonth, datesLoading, datesError,
               : "bg-border text-muted-foreground cursor-not-allowed"
           )}
         >
-          Continue
+          {t.booking.common.continue}
         </button>
       </div>
     </div>
@@ -1134,6 +1152,8 @@ function ConfirmStep({ analysis, fixedService, monthlySet, selectedTime, submitt
   onSubmit: (e: React.FormEvent) => void;
   onBack: () => void;
 }) {
+  const { t, dateLocale } = useI18n();
+  const tc = t.booking.confirm;
   const serviceName = monthlySet
     ? monthlySet.title
     : fixedService
@@ -1160,48 +1180,48 @@ function ConfirmStep({ analysis, fixedService, monthlySet, selectedTime, submitt
         {monthlySet?.image_url && (
           <div className="flex items-center gap-3 pb-2">
             <img src={monthlySet.image_url} alt="" className="h-14 w-14 rounded-xl object-cover" />
-            <span className="text-xs font-medium uppercase tracking-wide text-primary-dark">Monthly set</span>
+            <span className="text-xs font-medium uppercase tracking-wide text-primary-dark">{tc.monthlySet}</span>
           </div>
         )}
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Service</span>
+          <span className="text-muted-foreground">{tc.service}</span>
           <span className="font-medium">{serviceName}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Duration</span>
-          <span>{duration} min</span>
+          <span className="text-muted-foreground">{tc.duration}</span>
+          <span>{duration} {t.booking.common.min}</span>
         </div>
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Price</span>
+          <span className="text-muted-foreground">{tc.price}</span>
           <span className="font-medium">€{price.toFixed(2)}</span>
         </div>
         {needsRemoval && (
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Nail removal</span>
+            <span className="text-muted-foreground">{tc.removal}</span>
             <span className="font-medium">+€{REMOVAL_PRICE.toFixed(2)}</span>
           </div>
         )}
         {needsRemoval && (
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Total</span>
+            <span className="text-muted-foreground">{tc.total}</span>
             <span className="font-semibold">€{(price + REMOVAL_PRICE).toFixed(2)}</span>
           </div>
         )}
         <div className="border-t border-border my-2" />
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Date & Time</span>
+          <span className="text-muted-foreground">{tc.dateTime}</span>
           <span>
-            {selectedTime && format(parseISO(selectedTime), "MMM d, yyyy 'at' h:mm a")}
+            {selectedTime && format(parseISO(selectedTime), t.booking.formats.dateTime, { locale: dateLocale })}
           </span>
         </div>
         <div className="border-t border-border my-2" />
         <div className="flex justify-between">
-          <span className="text-muted-foreground">Deposit due now</span>
+          <span className="text-muted-foreground">{tc.depositNow}</span>
           <span className="font-semibold text-primary">€{DEPOSIT.toFixed(2)}</span>
         </div>
         {isRemovalOnly && (
           <div className="flex justify-between">
-            <span className="text-muted-foreground">Due at the studio</span>
+            <span className="text-muted-foreground">{tc.dueAtStudio}</span>
             <span className="font-medium">€{dueAtStudio.toFixed(2)}</span>
           </div>
         )}
@@ -1217,9 +1237,9 @@ function ConfirmStep({ analysis, fixedService, monthlySet, selectedTime, submitt
           className="mt-0.5 h-4 w-4 accent-primary cursor-pointer"
         />
         <span className="text-sm">
-          I also require nail removal as I have my nails done already by another artist.
+          {tc.removalLabel}
           <span className="block text-xs text-muted-foreground mt-0.5">
-            Adds €{REMOVAL_PRICE.toFixed(2)} to the total.
+            {tc.removalAdds(REMOVAL_PRICE.toFixed(2))}
           </span>
         </span>
       </label>
@@ -1229,17 +1249,9 @@ function ConfirmStep({ analysis, fixedService, monthlySet, selectedTime, submitt
       <div className="mb-6 flex items-start gap-2 text-xs text-muted-foreground bg-blue-50 rounded-lg p-3">
         <Info className="w-4 h-4 mt-0.5 shrink-0 text-blue-500" />
         {isRemovalOnly ? (
-          <span>
-            Your €{DEPOSIT} deposit covers the full removal, so there is nothing
-            left to pay at the studio. You'll be redirected to our secure payment
-            page to complete it.
-          </span>
+          <span>{tc.depositRemovalOnly(DEPOSIT)}</span>
         ) : (
-          <span>
-            A €{DEPOSIT} deposit secures your appointment and is deducted from the final
-            price. You'll be redirected to our secure payment page to complete it.
-            The remaining balance is paid at the studio.
-          </span>
+          <span>{tc.depositNote(DEPOSIT)}</span>
         )}
       </div>
 
@@ -1247,18 +1259,18 @@ function ConfirmStep({ analysis, fixedService, monthlySet, selectedTime, submitt
       <div className="space-y-4">
         <div>
           <label className="block text-sm font-medium mb-1.5">
-            Email <span className="text-destructive">*</span>
+            {tc.email} <span className="text-destructive">*</span>
           </label>
           <input
             {...register("email", {
-              required: "Email is required",
+              required: tc.emailRequired,
               pattern: {
                 value: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
-                message: "Please enter a valid email",
+                message: tc.emailInvalid,
               },
             })}
             type="email"
-            placeholder="jane@example.com"
+            placeholder={tc.emailPlaceholder}
             className="w-full px-3 py-2.5 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary transition-colors"
           />
           {errors.email && (
@@ -1267,7 +1279,7 @@ function ConfirmStep({ analysis, fixedService, monthlySet, selectedTime, submitt
         </div>
 
         <div>
-          <label className="block text-sm font-medium mb-1.5">Phone</label>
+          <label className="block text-sm font-medium mb-1.5">{tc.phone}</label>
           <input
             {...register("phone")}
             type="tel"
@@ -1284,7 +1296,7 @@ function ConfirmStep({ analysis, fixedService, monthlySet, selectedTime, submitt
           onClick={onBack}
           className="text-sm text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
         >
-          Back
+          {t.booking.common.back}
         </button>
         <button
           type="submit"
@@ -1297,7 +1309,7 @@ function ConfirmStep({ analysis, fixedService, monthlySet, selectedTime, submitt
           )}
         >
           {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
-          {submitting ? "Redirecting to payment..." : "Pay Deposit & Book"}
+          {submitting ? tc.redirecting : tc.pay}
         </button>
       </div>
     </form>

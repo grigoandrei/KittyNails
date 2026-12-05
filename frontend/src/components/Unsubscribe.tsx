@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Check, Loader2, MailX } from "lucide-react";
+import { useI18n } from "../i18n";
 
 type State = "idle" | "sending" | "done" | "error";
 
@@ -12,6 +13,8 @@ function readToken(): string | null {
 }
 
 export function Unsubscribe() {
+  const { t, home } = useI18n();
+  const tu = t.booking.unsubscribe;
   const [token] = useState(readToken);
   const [state, setState] = useState<State>(token ? "idle" : "error");
 
@@ -43,11 +46,10 @@ export function Unsubscribe() {
         {state === "done" && (
           <>
             <h1 className="font-[family-name:var(--font-serif)] text-2xl font-semibold mb-2">
-              You're unsubscribed
+              {tu.doneTitle}
             </h1>
             <p className="text-muted-foreground text-sm mb-6">
-              We won't send you emails like this again. Booking confirmations and reminders will
-              still reach you.
+              {tu.doneText}
             </p>
           </>
         )}
@@ -55,10 +57,10 @@ export function Unsubscribe() {
         {state === "error" && (
           <>
             <h1 className="font-[family-name:var(--font-serif)] text-2xl font-semibold mb-2">
-              This link doesn't work
+              {tu.errorTitle}
             </h1>
             <p className="text-muted-foreground text-sm mb-6">
-              Please send us a DM on Instagram at @kittynails_berlin and we'll remove you by hand.
+              {tu.errorText}
             </p>
           </>
         )}
@@ -66,11 +68,10 @@ export function Unsubscribe() {
         {(state === "idle" || state === "sending") && (
           <>
             <h1 className="font-[family-name:var(--font-serif)] text-2xl font-semibold mb-2">
-              Unsubscribe?
+              {tu.title}
             </h1>
             <p className="text-muted-foreground text-sm mb-6">
-              You'll stop getting emails about booking your next set. Booking confirmations and
-              reminders will still reach you.
+              {tu.text}
             </p>
             <button
               onClick={confirm}
@@ -78,14 +79,14 @@ export function Unsubscribe() {
               className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-6 py-2.5 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors mb-4 cursor-pointer disabled:opacity-60"
             >
               {state === "sending" && <Loader2 className="w-4 h-4 animate-spin" />}
-              Unsubscribe
+              {tu.button}
             </button>
           </>
         )}
 
         <div>
-          <Link to="/" className="text-sm text-primary hover:underline">
-            Back to Home
+          <Link to={home} className="text-sm text-primary hover:underline">
+            {t.booking.result.backHome}
           </Link>
         </div>
       </div>

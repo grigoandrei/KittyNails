@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /booking/
+Disallow: /unsubscribe
+
+Sitemap: https://kittynailsberlin.de/sitemap.xml

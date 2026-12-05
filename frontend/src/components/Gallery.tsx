@@ -5,14 +5,17 @@ import gallery4 from "../assets/gallery-4.jpeg";
 import gallery5 from "../assets/purple.jpeg";
 import gallery6 from "../assets/gallery-6.jpeg";
 
+import { useI18n } from "../i18n";
+
 export function Gallery() {
+  const { t } = useI18n();
   const images = [
-    { src: gallery1, alt: "Nail design by KittyNails" },
-    { src: gallery2, alt: "Nail design by KittyNails" },
-    { src: gallery3, alt: "Nail design by KittyNails" },
-    { src: gallery4, alt: "Nail design by KittyNails" },
-    { src: gallery5, alt: "Nail design by KittyNails" },
-    { src: gallery6, alt: "Nail design by KittyNails" },
+    { src: gallery1, alt: t.gallery.alt },
+    { src: gallery2, alt: t.gallery.alt },
+    { src: gallery3, alt: t.gallery.alt },
+    { src: gallery4, alt: t.gallery.alt },
+    { src: gallery5, alt: t.gallery.alt },
+    { src: gallery6, alt: t.gallery.alt },
   ];
 
   return (
@@ -20,10 +23,10 @@ export function Gallery() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-14">
           <h2 className="font-[family-name:var(--font-serif)] text-3xl sm:text-4xl font-semibold mb-4">
-            Our Work
+            {t.gallery.title}
           </h2>
           <p className="text-muted-foreground max-w-md mx-auto">
-            A glimpse into the artistry we create for our clients every day.
+            {t.gallery.subtitle}
           </p>
         </div>
 

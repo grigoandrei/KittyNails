@@ -12,6 +12,7 @@ import type { MonthlySetDesign } from "./api";
 import { BookingSuccess, BookingCancelled } from "./components/BookingResult";
 import { Unsubscribe } from "./components/Unsubscribe";
 import { AuthProvider } from "./admin/AuthContext";
+import { I18nProvider } from "./i18n";
 import { AdminLayout } from "./admin/AdminLayout";
 import { LoginPage } from "./admin/LoginPage";
 import { DashboardPage } from "./admin/DashboardPage";
@@ -54,9 +55,11 @@ function PublicSite() {
 export default function App() {
   return (
     <AuthProvider>
+      <I18nProvider>
       <Toaster position="top-center" richColors />
       <Routes>
         <Route path="/" element={<PublicSite />} />
+        <Route path="/de" element={<PublicSite />} />
         <Route path="/booking/success" element={<BookingSuccess />} />
         <Route path="/booking/cancelled" element={<BookingCancelled />} />
         <Route path="/unsubscribe" element={<Unsubscribe />} />
@@ -72,6 +75,7 @@ export default function App() {
           <Route path="monthly-sets" element={<MonthlySetsPage />} />
         </Route>
       </Routes>
+      </I18nProvider>
     </AuthProvider>
   );
 }

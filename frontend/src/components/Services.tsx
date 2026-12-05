@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Clock, Loader2 } from "lucide-react";
+import { useI18n } from "../i18n";
 
 interface NailType {
   id: string;
@@ -16,6 +17,7 @@ interface DesignTier {
 }
 
 export function Services() {
+  const { t } = useI18n();
   const [nailTypes, setNailTypes] = useState<NailType[]>([]);
   const [designTiers, setDesignTiers] = useState<DesignTier[]>([]);
   const [loading, setLoading] = useState(true);
@@ -37,7 +39,7 @@ export function Services() {
       setNailTypes(await ntRes.json());
       setDesignTiers(await dtRes.json());
     } catch {
-      setError("Unable to load services. Please try again.");
+      setError("failed");
     } finally {
       setLoading(false);
     }
@@ -48,28 +50,28 @@ export function Services() {
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-14">
           <h2 className="font-[family-name:var(--font-serif)] text-3xl sm:text-4xl font-semibold mb-4">
-            Our Services
+            {t.services.title}
           </h2>
           <p className="text-muted-foreground max-w-md mx-auto">
-            From classic manicures to intricate nail art — upload a photo and our AI will recommend the best option for you.
+            {t.services.subtitle}
           </p>
         </div>
 
         {loading && (
           <div className="flex items-center justify-center py-16">
             <Loader2 className="w-6 h-6 text-primary animate-spin" />
-            <span className="ml-3 text-muted-foreground">Loading services...</span>
+            <span className="ml-3 text-muted-foreground">{t.services.loading}</span>
           </div>
         )}
 
         {error && (
           <div className="text-center py-16">
-            <p className="text-destructive mb-4">{error}</p>
+            <p className="text-destructive mb-4">{t.services.error}</p>
             <button
               onClick={loadData}
               className="text-sm text-primary hover:text-primary-dark underline underline-offset-4 cursor-pointer"
             >
-              Try again
+              {t.services.retry}
             </button>
           </div>
         )}
@@ -79,7 +81,7 @@ export function Services() {
             {/* Nail Types */}
             <div>
               <h3 className="font-[family-name:var(--font-serif)] text-xl font-semibold mb-4 text-center">
-                Nail Types
+                {t.services.nailTypes}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 max-w-5xl mx-auto">
                 {nailTypes.map((nt) => (
@@ -103,7 +105,7 @@ export function Services() {
             {/* Design Tiers */}
             <div>
               <h3 className="font-[family-name:var(--font-serif)] text-xl font-semibold mb-4 text-center">
-                Design Complexity
+                {t.services.designComplexity}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-3xl mx-auto">
                 {designTiers.map((dt) => (
@@ -121,7 +123,7 @@ export function Services() {
             </div>
 
             <p className="text-center text-sm text-muted-foreground">
-              Total price = nail type + design tier. Upload a photo when booking and our AI will recommend the best combination.
+              {t.services.footnote}
             </p>
           </div>
         )}

@@ -1,7 +1,9 @@
 import { useState, useEffect } from "react";
 import { Menu, X } from "lucide-react";
 import logoImg from "../assets/logo.jpeg";
+import { Link } from "react-router-dom";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, InstagramIcon } from "./Instagram";
+import { useI18n } from "../i18n";
 
 interface NavbarProps {
   onBookNow: () => void;
@@ -10,6 +12,7 @@ interface NavbarProps {
 export function Navbar({ onBookNow }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { t, home, otherHome } = useI18n();
 
   useEffect(() => {
     const handleScroll = () => setScrolled(window.scrollY > 20);
@@ -28,12 +31,12 @@ export function Navbar({ onBookNow }: NavbarProps) {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 sm:h-20">
           {/* Logo */}
-          <a href="#" className="flex items-center gap-2 group">
+          <Link to={home} className="flex items-center gap-2 group">
             <img src={logoImg} alt="KittyNails" className="w-8 h-8 rounded-full object-cover group-hover:scale-110 transition-transform" />
             <span className="font-[family-name:var(--font-serif)] text-xl sm:text-2xl font-semibold tracking-tight">
               KittyNails
             </span>
-          </a>
+          </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-8">
@@ -41,20 +44,26 @@ export function Navbar({ onBookNow }: NavbarProps) {
               href="#services"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Services
+              {t.nav.services}
             </a>
             <a
               href="#monthly-sets"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Monthly sets
+              {t.nav.monthlySets}
             </a>
             <a
               href="#gallery"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Gallery
+              {t.nav.gallery}
             </a>
+            <Link
+              to={otherHome}
+              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {t.nav.switchLanguage}
+            </Link>
             <a
               href={INSTAGRAM_URL}
               target="_blank"
@@ -68,7 +77,7 @@ export function Navbar({ onBookNow }: NavbarProps) {
               onClick={onBookNow}
               className="bg-primary text-primary-foreground px-5 py-2.5 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors shadow-sm"
             >
-              Book Now
+              {t.nav.bookNow}
             </button>
           </div>
 
@@ -90,21 +99,21 @@ export function Navbar({ onBookNow }: NavbarProps) {
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
               >
-                Services
+                {t.nav.services}
               </a>
               <a
                 href="#monthly-sets"
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
               >
-                Monthly sets
+                {t.nav.monthlySets}
               </a>
               <a
                 href="#gallery"
                 onClick={() => setMobileMenuOpen(false)}
                 className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
               >
-                Gallery
+                {t.nav.gallery}
               </a>
               <a
                 href={INSTAGRAM_URL}
@@ -116,6 +125,13 @@ export function Navbar({ onBookNow }: NavbarProps) {
                 <InstagramIcon className="w-4 h-4 text-primary-dark" />
                 {INSTAGRAM_HANDLE}
               </a>
+              <Link
+                to={otherHome}
+                onClick={() => setMobileMenuOpen(false)}
+                className="px-4 py-2 text-sm text-muted-foreground hover:text-foreground"
+              >
+                {t.nav.switchLanguage}
+              </Link>
               <div className="px-4 pt-2">
                 <button
                   onClick={() => {
@@ -124,7 +140,7 @@ export function Navbar({ onBookNow }: NavbarProps) {
                   }}
                   className="w-full bg-primary text-primary-foreground px-5 py-2.5 rounded-full text-sm font-medium hover:bg-primary-dark transition-colors"
                 >
-                  Book Now
+                  {t.nav.bookNow}
                 </button>
               </div>
             </div>

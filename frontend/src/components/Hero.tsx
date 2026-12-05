@@ -1,11 +1,13 @@
 import { Sparkles } from "lucide-react";
 import { INSTAGRAM_HANDLE, INSTAGRAM_URL, InstagramIcon } from "./Instagram";
+import { useI18n } from "../i18n";
 
 interface HeroProps {
   onBookNow: () => void;
 }
 
 export function Hero({ onBookNow }: HeroProps) {
+  const { t } = useI18n();
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center px-4 pt-20 overflow-hidden">
       {/* Background image */}
@@ -21,18 +23,17 @@ export function Hero({ onBookNow }: HeroProps) {
         <div className="inline-flex items-center gap-2 bg-secondary px-4 py-2 rounded-full mb-6">
           <Sparkles className="w-4 h-4 text-primary" />
           <span className="text-sm text-muted-foreground">
-            Nail Art Studio
+            {t.hero.badge}
           </span>
         </div>
 
         <h1 className="font-[family-name:var(--font-serif)] text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-semibold leading-tight mb-6">
-          Nails that speak{" "}
-          <span className="text-primary italic">your style</span>
+          {t.hero.titleStart}{" "}
+          <span className="text-primary italic">{t.hero.titleAccent}</span>
         </h1>
 
         <p className="text-lg sm:text-xl text-muted-foreground max-w-xl mx-auto mb-10 leading-relaxed">
-          Experience the artistry of Asian nail design. From minimalist chic to
-          intricate art, we bring your vision to life.
+          {t.hero.subtitle}
         </p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -40,7 +41,7 @@ export function Hero({ onBookNow }: HeroProps) {
             onClick={onBookNow}
             className="bg-primary text-primary-foreground px-8 py-3.5 rounded-full text-base font-medium hover:bg-primary-dark transition-colors shadow-md hover:shadow-lg cursor-pointer"
           >
-            Book Your Appointment
+            {t.hero.bookButton}
           </button>
           <a
             href={INSTAGRAM_URL}
